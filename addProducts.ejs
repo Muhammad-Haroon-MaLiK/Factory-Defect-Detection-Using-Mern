@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add New Product</title>
+</head>
+<body>
+  <h1>Add New Product</h1>
+  <form id="productForm">
+    <label>Product ID:<br />
+      <input type="text" name="productId" required />
+    </label><br /><br />
+
+    <label>Name:<br />
+      <input type="text" name="name" required />
+    </label><br /><br />
+
+    <label>Category:<br />
+      <input type="text" name="category" />
+    </label><br /><br />
+
+    <label>Batch Number:<br />
+      <input type="text" name="batchNumber" required />
+    </label><br /><br />
+
+    <label>Production Date:<br />
+      <input type="date" name="productionDate" required />
+    </label><br /><br />
+
+    <fieldset>
+      <legend>Dimensions (length, width, height):</legend>
+      <input type="number" step="0.01" name="dimensions[length]" placeholder="Length" />
+      <input type="number" step="0.01" name="dimensions[width]" placeholder="Width" />
+      <input type="number" step="0.01" name="dimensions[height]" placeholder="Height" />
+    </fieldset><br />
+
+    <label>Weight:<br />
+      <input type="number" step="0.01" name="weight" />
+    </label><br /><br />
+
+    <label>Color:<br />
+      <input type="text" name="color" />
+    </label><br /><br />
+
+    <label>Material:<br />
+      <input type="text" name="material" />
+    </label><br /><br />
+
+    <label>Inspected:<br />
+      <select name="inspected">
+        <option value="false" selected>No</option>
+        <option value="true">Yes</option>
+      </select>
+    </label><br /><br />
+
+    <label>Inspection Date:<br />
+      <input type="date" name="inspectionDate" />
+    </label><br /><br />
+
+    <label>Passed QC:<br />
+      <select name="passedQC">
+        <option value="false" selected>No</option>
+        <option value="true">Yes</option>
+      </select>
+    </label><br /><br />
+
+    <label>Status:<br />
+      <select name="status">
+        <option value="pending" selected>Pending</option>
+        <option value="pass">Pass</option>
+        <option value="fail">Fail</option>
+        <option value="repaired">Repaired</option>
+        <option value="discarded">Discarded</option>
+      </select>
+    </label><br /><br />
+
+    <label>Repair Notes:<br />
+      <textarea name="repairNotes"></textarea>
+    </label><br /><br />
+
+    <button type="submit">Add Product</button>
+  </form>
+
+  <script>
+    document.getElementById('productForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      // Convert form data to JSON
+      const formData = new FormData(e.target);
+      const data = {};
+
+      for (const [key, value] of formData.entries()) {
+        // Handle nested dimensions fields
+        if (key.startsWith('dimensions[')) {
+          data.dimensions = data.dimensions || {};
+          const dimKey = key.match(/dimensions\[(.*)\]/)[1];
+          data.dimensions[dimKey] = value ? parseFloat(value) : undefined;
+        } else if (key === 'inspected' || key === 'passedQC') {
+          data[key] = value === 'true';
+        } else if (key === 'productionDate' || key === 'inspectionDate') {
+          data[key] = value ? new Date(value).toISOString() : null;
+        } else if (key === 'weight') {
+          data[key] = value ? parseFloat(value) : undefined;
+        } else {
+          data[key] = value;
+        }
+      }
+
+      try {
+        const response = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          alert('Product added successfully with ID: ' + result.product._id);
+          e.target.reset();
+        } else {
+          const err = await response.json();
+          alert('Error: ' + (err.message || 'Failed to add product'));
+        }
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
+    });
+  </script>
+</body>
+</html>
